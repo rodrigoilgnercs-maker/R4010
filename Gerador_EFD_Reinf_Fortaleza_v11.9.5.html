@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFD-Reinf — Prefeitura de Fortaleza</title>
+<script>
+// Parser CSV embutido (PapaParse)
+var Papa={parse:function(text,cfg){try{var delim=cfg.delimiter||';';var lines=text.split(/\r?\n/);var headers=[];var data=[];var inQ=false,row=[],field='';function pushField(){row.push(field);field='';}function pushRow(){if(row.length===0||(row.length===1&&row[0]===''))return;if(headers.length===0){headers=row.slice();}else{var obj={};for(var k=0;k<headers.length;k++)obj[headers[k]]=row[k]!==undefined?row[k]:'';data.push(obj);}row=[];}for(var i=0;i<lines.length;i++){var line=lines[i];for(var j=0;j<line.length;j++){var ch=line[j];if(inQ){if(ch==='"'){if(line[j+1]==='"'){field+='"';j++;}else{inQ=false;}}else{field+=ch;}}else{if(ch==='"'){inQ=true;}else if(ch===delim){pushField();}else{field+=ch;}}}pushField();pushRow();}if(cfg.skipEmptyLines){data=data.filter(function(r){return Object.values(r).some(function(v){return v&&v.trim()!=='';});});}if(cfg.complete)cfg.complete({data:data,errors:[]});}catch(e){if(cfg.error)cfg.error(e);else throw e;}}};
+</script>
+<!-- Leitor nativo de Excel (.xlsx e .xls) via SheetJS com Redundância Anti-Firewall -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+  setTimeout(function(){
+    if(typeof XLSX === 'undefined') {
+      var s = document.createElement('script');
+      s.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';
+      document.head.appendChild(s);
+    }
+  }, 600);
+</script>
+<style>
+  pre, code { white-space: pre-wrap !important; word-wrap: break-word !important; overflow-x: hidden !important; }
+  @media (max-width: 768px) {
+    .grid-2, .grid-4, .grid-5, .form-row.c2, .form-row.c3, .form-row.c4 { grid-template-columns: 1fr !important; }
+    .header { flex-direction: column !important; align-items: flex-start !important; gap: 15px !important; }
+    .theme-toggle { margin-left: 0 !important; width: 100% !important; justify-content: center !important; }
+    .steps { overflow-x: auto !important; flex-wrap: nowrap !important; }
+    .step { flex: 0 0 auto !important; }
+    .container { padding: 1rem !important; }
+    div, form, input, select, button { box-sizing: border-box !important; }
+    button { margin-top: 10px !important; margin-bottom: 10px !important; padding: 15px !important; }
+  }
+
+  :root {
+    --brand-primary: #f15a22;
+    --brand-primary-hover: #d94812;
+    --brand-dark: #1e3644;
+    --brand-dark-light: #325565;
+    
+    --blue-50:#e8f1f5; --blue-800:#1e3644;
+    --teal-50:#e6f7f2; --teal-600:#0f766e; --teal-800:#115e59;
+    --amber-50:#fff5ea; --amber-600:#c2410c; --amber-800:#9a3412;
+    --red-50:#fef2f2; --red-600:#dc2626; --red-800:#991b1b;
+    --green-50:#f0fdf4; --green-600:#16a34a; --green-800:#15803d;
+    --gray-50:#f8fafc; --gray-100:#e2e8f0; --gray-600:#64748b;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --bg-primary: #ffffff;
+    --bg-secondary: #f8fafc;
+    --bg-page: #f1f5f9;
+
+    --border: #e2e8f0;
+    --border-md: #cbd5e1;
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+
+    --font: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg-page: #121212;
+    --bg-primary: #1e1e1e;
+    --bg-secondary: #2c2c2c;
+    --text-primary: #ffffff;
+    --text-secondary: #d4d4d8;
+    --text-muted: #a1a1aa;
+    --border: #3f3f46;
+    --border-md: #52525b;
+    --brand-primary: #fb923c; 
+    --brand-primary-hover: #fdba74;
+    --brand-dark-light: #7dd3fc;
+    --blue-50: rgba(14, 165, 233, 0.15); --blue-800: #7dd3fc;
+    --amber-50: rgba(245, 158, 11, 0.15); --amber-800: #fcd34d;
+    --teal-50: rgba(20, 184, 166, 0.15); --teal-800: #5eead4;
+    --red-50: rgba(239, 68, 68, 0.15); --red-800: #fca5a5;
+    --green-50: rgba(34, 197, 94, 0.15); --green-800: #86efac;
+    --gray-50: #27272a; --gray-100: #3f3f46; --gray-600: #d4d4d8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg-page); color: var(--text-primary); font-size: 14px; line-height: 1.6; transition: background-color 0.3s ease, color 0.3s ease; }
+
+  select, input { color: var(--text-primary); background-color: var(--bg-primary); }
+  select option { background-color: var(--bg-primary); color: var(--text-primary); }
+
+  .header { background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-dark-light) 100%); padding: 1.25rem 2rem; display: flex; align-items: center; gap: 1.25rem; box-shadow: var(--shadow-md); border-bottom: 3px solid var(--brand-primary); }
+  .header-logo { width: 40px; height: 40px; background: #f15a22; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+  .header-logo svg { width: 22px; height: 22px; fill: white; }
+  .header h1 { color: #ffffff; font-size: 17px; font-weight: 700; }
+  .header p { color: #cbd5e1; font-size: 12px; margin-top: 2px; }
+  .header-badge { background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 600; }
+  .theme-toggle { margin-left: auto; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: all 0.2s ease; }
+  .theme-toggle:hover { background: rgba(255, 255, 255, 0.2); }
+
+  .container { max-width: 1180px; margin: 0 auto; padding: 1.5rem 2rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+
+  .card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-sm); }
+  .card-title { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+
+  .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem 1.25rem; border: 1px solid var(--border); }
+  .metric-label { font-size: 11px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-value { font-size: 20px; font-weight: 700; color: var(--text-primary); margin-top: 4px; }
+  .metric-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .metric.blue { background: var(--blue-50); border-color: var(--border-md); }
+  .metric.blue .metric-value { color: var(--brand-dark-light); }
+  .metric.teal { background: var(--teal-50); border-color: rgba(20, 184, 166, 0.3); }
+  .metric.teal .metric-value { color: var(--teal-800); }
+  .metric.amber { background: var(--amber-50); border-color: rgba(245, 158, 11, 0.3); }
+  .metric.amber .metric-value { color: var(--brand-primary); }
+  .metric.red { background: var(--red-50); border-color: rgba(239, 68, 68, 0.3); }
+  .metric.red .metric-value { color: var(--red-800); }
+
+  .form-row { display: grid; gap: 1rem; margin-bottom: 1rem; }
+  .form-row.c2 { grid-template-columns: 1fr 1fr; }
+  .form-row.c3 { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.c4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .label-container { display: flex; align-items: center; margin-bottom: 4px; }
+  label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  label .req { color: var(--brand-primary); margin-left: 2px; }
+
+  .help-icon { 
+    position: relative; 
+    display: inline-flex; align-items: center; justify-content: center; 
+    width: 16px; height: 16px; border-radius: 50%; 
+    background: var(--brand-primary); color: #fff; 
+    font-size: 11px; font-weight: 800; cursor: help; 
+    margin-left: 6px; 
+  }
+  .help-icon .tooltip-text {
+    visibility: hidden; opacity: 0;
+    width: 240px; background-color: var(--bg-secondary); color: var(--text-primary);
+    text-align: left; border-radius: var(--radius-md); padding: 12px 14px;
+    position: absolute; z-index: 9999; bottom: 140%; left: 50%;
+    transform: translateX(-50%); border: 1px solid var(--border-md);
+    box-shadow: var(--shadow-md); font-weight: 500; font-size: 12px; line-height: 1.5;
+    transition: opacity 0.2s, visibility 0.2s; pointer-events: none;
+  }
+  .help-icon .tooltip-text::after {
+    content: ""; position: absolute; top: 100%; left: 50%; margin-left: -6px;
+    border-width: 6px; border-style: solid; border-color: var(--border-md) transparent transparent transparent;
+  }
+  .help-icon:hover .tooltip-text, .help-icon:active .tooltip-text {
+    visibility: visible; opacity: 1;
+  }
+
+  input[type="text"], input[type="email"], select { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--border-md); border-radius: var(--radius-md); font-size: 13px; font-family: var(--font); outline: none; transition: all 0.2s ease; }
+  input[type="text"]:focus, input[type="email"]:focus, select:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(241, 90, 34, 0.15); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; height: 38px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-md); background: var(--bg-primary); color: var(--text-primary); transition: all 0.2s ease; font-family: var(--font); box-shadow: var(--shadow-sm); }
+  .btn:hover { background: var(--bg-secondary); }
+  .btn:active { transform: scale(0.98); }
+  
+  .btn-primary { background: #f15a22; color: #ffffff; border-color: transparent; }
+  .btn-primary:hover { background: #d94812; }
+  .btn-success { background: #0f766e; color: #ffffff; border-color: transparent; }
+  .btn-success:hover { background: #115e59; }
+  
+  .btn-sm { height: 30px; padding: 0 12px; font-size: 12px; border-radius: var(--radius-sm); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .upload-zone { border: 2px dashed var(--border-md); border-radius: var(--radius-lg); padding: 3.5rem 2rem; text-align: center; cursor: pointer; transition: all 0.3s ease; background: var(--bg-primary); }
+  .upload-zone:hover { border-color: var(--brand-primary); background: var(--amber-50); }
+  .upload-zone svg { width: 48px; height: 48px; color: var(--brand-dark-light); margin-bottom: 1rem; opacity: 0.8; }
+  .upload-zone h3 { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+  .upload-zone p { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  #file-input { display: none; }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--border); box-shadow: var(--shadow-sm); background: var(--bg-primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--bg-secondary); padding: 12px; text-align: left; font-weight: 700; color: var(--text-secondary); border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text-primary); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-secondary); }
+  .td-num { text-align: right; }
+  .td-mono { font-family: 'Cascadia Code', monospace; font-size: 11px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .badge-ok { background: var(--green-50); color: var(--green-800); }
+  .badge-err { background: var(--red-50); color: var(--red-800); }
+
+  .alert { padding: 14px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 500; margin-bottom: 1rem; display: flex; align-items: flex-start; gap: 12px; border: 1px solid var(--border-md); background: var(--bg-secondary); }
+  .alert svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+  .alert-warn { border-left: 4px solid var(--amber-600); color: var(--text-primary); }
+  .alert-ok { border-left: 4px solid var(--green-600); color: var(--text-primary); }
+
+  .steps { display: flex; gap: 4px; margin-bottom: 1.5rem; background: var(--bg-primary); border-radius: var(--radius-lg); padding: 6px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+  .step { flex: 1; padding: 12px 16px; border-radius: var(--radius-md); color: var(--text-muted); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s ease; }
+  .step .num { width: 22px; height: 22px; border-radius: 50%; background: var(--gray-100); color: var(--gray-600); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step.active { background: var(--amber-50); color: var(--brand-primary); }
+  .step.active .num { background: var(--brand-primary); color: #ffffff; }
+  .step.done { color: var(--brand-dark-light); }
+  .step.done .num { background: var(--brand-dark-light); color: #121212; }
+
+  .section { display: none; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .section.active { display: block; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+  .section-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+  .section-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+  .xml-box { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1.25rem; overflow-x: auto; max-height: 420px; overflow-y: auto; border: 1px solid var(--border); }
+  .xml-box pre { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; color: var(--text-secondary); white-space: pre; }
+  .xml-tag { color: var(--brand-primary); } .xml-val { color: var(--brand-dark-light); font-weight:bold; }
+
+  select.nat-sel { height: 32px; font-size: 11px; padding: 0 8px; border-radius: var(--radius-sm); max-width: 320px; }
+  select.nat-sel optgroup { font-weight: bold; color: var(--brand-primary); background: var(--bg-secondary); }
+  select.nat-sel option { color: var(--text-primary); font-weight: normal; background: var(--bg-primary); }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .tab { padding: 8px 16px; border-radius: var(--radius-md); font-size: 13px; font-weight: 600; cursor: pointer; background: transparent; color: var(--text-secondary); transition: 0.2s ease; }
+  .tab:hover { background: var(--bg-secondary); color: var(--text-primary); }
+  .tab.active { background: var(--brand-dark-light); color: #ffffff; }
+
+  tr.row-confirmar td { background: var(--amber-50) !important; color: var(--brand-primary); font-weight: 500;}
+  tr.row-excluido td { background: var(--gray-50) !important; color: var(--text-muted); opacity: 0.8; }
+  tr.row-erro td { background: var(--red-50) !important; color: var(--red-800); }
+
+  #draft-alert {
+    display: none; background: var(--green-50); border: 1px solid var(--green-600); color: var(--green-800);
+    padding: 12px 16px; border-radius: var(--radius-md); margin-bottom: 1.5rem;
+    align-items: center; justify-content: space-between; font-weight: 600; font-size: 13px;
+  }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  .spinner { animation: spin 1s linear infinite; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo"><svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-7 3l5 4-5-4-5-4 5-4zm0 10l-5-4h10l-5 4z"/></svg></div>
+  <div><h1 id="header-title">EFD-Reinf — Gerador R-4020 e R-4010</h1><p>Prefeitura de Fortaleza · Administração pública municipal descentralizada</p></div>
+  <div class="header-badge">v11.9.5 Enterprise (Fix R-4010 / Cat. 14)</div>
+  <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">🌙 Modo Escuro</button>
+</div>
+
+<div class="container">
+<div id="draft-alert">
+  <div><span style="font-size:16px;">💾</span> Encontramos um trabalho salvo. Deseja restaurar a última sessão e os itens classificados?</div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-sm" style="background:var(--bg-primary);border-color:var(--border-md);" onclick="clearDraft()">Descartar</button>
+    <button class="btn btn-sm btn-success" onclick="restoreDraft()">Recuperar Sessão</button>
+  </div>
+</div>
+
+<div class="steps" id="steps">
+  <div class="step active" onclick="goStep(1)"><span class="num">1</span> Configuração da UG</div>
+  <div class="step" onclick="goStep(2)"><span class="num">2</span> Importar planilha</div>
+  <div class="step" onclick="goStep(3)"><span class="num">3</span> Triagem automática</div>
+  <div class="step" onclick="goStep(4)"><span class="num">4</span> Revisar e mapear</div>
+  <div class="step" onclick="goStep(5)"><span class="num">5</span> Gerar XML</div>
+</div>
+
+<!-- STEP 1 -->
+<div class="section active" id="step1">
+  <div class="section-header">
+    <div><div class="section-title">Configuração da Unidade Gestora</div><div class="section-sub">Dados cadastrais da UG declarante — incluídos em todos os XMLs gerados.</div></div>
+  </div>
+  
+  <div class="card" style="margin-bottom:1.25rem;">
+    <div class="form-row">
+      <label style="font-size:14px; font-weight: 700;">Qual evento você deseja gerar?<span class="req">*</span></label>
+      <div style="display:flex; gap: 2.5rem; margin-top: 8px;">
+        <label style="cursor:pointer; display:flex; align-items:center; gap:8px; font-size: 14px; font-weight: 500;">
+          <input type="radio" name="tipoEvento" value="4020" checked onchange="mudarEvento()"> R-4020 (Empresas / CNPJ)
+        </label>
+        <label style="cursor:pointer; display:flex; align-items:center; gap:8px; font-size: 14px; font-weight: 500;">
+          <input type="radio" name="tipoEvento" value="4010" onchange="mudarEvento()"> R-4010 (Pessoas Físicas / CPF)
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-title">Identificação da UG</div>
+      <div class="form-row c2">
+        <div><label>CNPJ da UG (14 dígitos)<span class="req">*</span></label><input type="text" id="cnpjRaiz" placeholder="00.000.000/0001-00" maxlength="18" oninput="fmtCnpjRaiz(this)"></div>
+        <div><label>Competência (MM/AAAA)<span class="req">*</span></label><input type="text" id="competencia" placeholder="05/2026" maxlength="7" oninput="fmtComp(this)"></div>
+      </div>
+      <div class="form-row"><div><label>Razão Social da UG<span class="req">*</span></label><input type="text" id="razaoSocial" placeholder="SECRETARIA MUNICIPAL DE URBANISMO E MEIO AMBIENTE"></div></div>
+      <div class="form-row c2">
+        <div>
+          <div class="label-container">
+            <label>Natureza Jurídica<span class="req">*</span></label>
+            <div class="help-icon">?<span class="tooltip-text">Para a maioria das secretarias e órgãos da administração direta da Prefeitura de Fortaleza, utilize "103-1".</span></div>
+          </div>
+          <select id="naturezaJuridica">
+            <option value="">Selecione...</option>
+            <option value="103-1">103-1 - Órgão Público do Poder Executivo Municipal</option>
+            <option value="106-6">106-6 - Órgão Público do Poder Legislativo Municipal</option>
+            <option value="112-0">112-0 - Autarquia Municipal</option>
+            <option value="115-5">115-5 - Fundação Pública de Direito Público Municipal</option>
+            <option value="118-0">118-0 - Órgão Público Autônomo Municipal</option>
+            <option value="124-4">124-4 - Município</option>
+            <option value="127-9">127-9 - Fundação Pública de Direito Privado Municipal</option>
+            <option value="130-9">130-9 - Fundo Público da Administração Indireta Municipal</option>
+            <option value="133-3">133-3 - Fundo Público da Administração Direta Municipal</option>
+          </select>
+        </div>
+        <div>
+          <div class="label-container">
+            <label>Classificação Tributária</label>
+            <div class="help-icon">?<span class="tooltip-text">Em regra, selecione "09 – Poder Executivo Municipal" para a Administração Direta.</span></div>
+          </div>
+          <select id="classifTrib"><option value="09">09 – Poder Executivo Municipal</option><option value="10">10 – Poder Legislativo Municipal</option><option value="11">11 – Autarquias e Fundações Municipais</option></select>
+        </div>
+      </div>
+      <div class="form-row c2">
+        <div>
+          <div class="label-container">
+            <label>Campo indPertIRRF</label>
+            <div class="help-icon">?<span class="tooltip-text">Deixe como "Não se aplica" a não ser que o valor retido do imposto pertença integralmente aos cofres do próprio município.</span></div>
+          </div>
+          <select id="indPertIRRF"><option value="">Não se aplica (adm. direta)</option><option value="S">S – IRRF pertence ao município</option></select>
+        </div>
+        <div>
+          <div class="label-container">
+            <label>Ambiente de transmissão<span class="req">*</span></label>
+            <div class="help-icon">?<span class="tooltip-text">Sempre use "Homologação" para testes seguros. Mude para "Produção" apenas no dia do envio oficial à Receita Federal.</span></div>
+          </div>
+          <select id="ambiente"><option value="2">2 – Homologação (testes)</option><option value="1">1 – Produção (envio real)</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Responsável pelo envio</div>
+      <div class="form-row"><div><label>Nome completo<span class="req">*</span></label><input type="text" id="nomeContato" placeholder="Nome do responsável"></div></div>
+      <div class="form-row c2">
+        <div><label>CPF<span class="req">*</span></label><input type="text" id="cpfContato" placeholder="000.000.000-00" maxlength="14" oninput="fmtCpf(this)"></div>
+        <div><label>Telefone</label><input type="text" id="telefoneContato" placeholder="(85) 98888-8888"></div>
+      </div>
+      <div class="form-row"><div><label>E-mail</label><input type="email" id="emailContato" placeholder="setor@fortaleza.ce.gov.br"></div></div>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:1.5rem;"><button class="btn btn-primary" onclick="validateStep1()">Continuar →</button></div>
+</div>
+
+<!-- STEP 2 -->
+<div class="section" id="step2">
+  <div class="section-header"><div><div class="section-title">Importar planilha (GRPFOR ou Sistema da Secretaria)</div></div><button class="btn" onclick="goStep(1)">← Voltar</button></div>
+  <div class="card" style="padding: 0; border: none; box-shadow: none;">
+    <div class="upload-zone" id="dropzone" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <h3>Arraste o arquivo Excel (.xlsx) ou CSV aqui</h3>
+      <p>O sistema processa nativamente o formato oficial do Microsoft Excel sem erros de conversão.</p>
+    </div>
+    <input type="file" id="file-input" accept=".csv, .xlsx, .xls" onchange="loadFile(event)">
+  </div>
+  <div id="preview-area" style="display:none;">
+    <div id="comp-alert" class="alert alert-warn" style="display:none; margin-top:1.5rem;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div id="comp-alert-msg"></div>
+    </div>
+    <div class="grid-5" style="margin:2rem 0;" id="preview-metrics"></div>
+    <div style="display:flex;justify-content:flex-end;gap:1rem;">
+      <button class="btn" onclick="document.getElementById('file-input').click()">Trocar arquivo</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Ver triagem automática →</button>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="section" id="step3">
+  <div class="section-header"><div><div class="section-title">Triagem automática</div><div class="section-sub" id="autosave-stamp3">Sessão salva automaticamente no navegador.</div></div><button class="btn" onclick="goStep(2)">← Voltar</button></div>
+  <div id="triagem-resumo" class="grid-5" style="margin-bottom:1.5rem;"></div>
+  <div class="tabs">
+    <div class="tab active" onclick="setTab('todos')">Todos</div>
+    <div class="tab" onclick="setTab('incluir')">✅ Incluir</div>
+    <div class="tab" onclick="setTab('confirmar')">⚠ Confirmar</div>
+    <div class="tab" onclick="setTab('excluido')">🚫 Excluídos</div>
+    <div class="tab" onclick="setTab('erro')">❌ Erros</div>
+  </div>
+  <div class="table-wrap" style="max-height:440px;"><table id="triagem-table"><thead><tr><th style="width:32px;"></th><th>Credor</th><th>CPF/CNPJ</th><th>Elemento/Despesa</th><th class="td-num">Vl. Bruto</th><th class="td-num">INSS/IPM</th><th class="td-num">Pensão</th><th class="td-num">IRRF</th><th>Dt. Pag</th><th>Classificação</th><th>Ação</th></tr></thead><tbody id="triagem-tbody"></tbody></table></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;"><div id="triagem-summary" style="font-size:13px;color:var(--text-secondary);font-weight:600;"></div><button class="btn btn-primary" onclick="goStep(4)">Avançar para revisão →</button></div>
+</div>
+
+<!-- STEP 4 -->
+<div class="section" id="step4">
+  <div class="section-header"><div><div class="section-title">Revisar lançamentos e atribuir natureza do rendimento</div><div class="section-sub" id="autosave-stamp4">Sessão salva automaticamente no navegador.</div></div><button class="btn" onclick="goStep(3)">← Voltar</button></div>
+  <div class="card">
+    <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="filter-credor" placeholder="Filtrar por credor..." style="width:220px;" oninput="filterReview()">
+      <select id="filter-status" onchange="filterReview()" style="width:180px;">
+        <option value="">Todos os status</option>
+        <option value="pendente">❌ Faltando Natureza</option>
+        <option value="ok">✅ Natureza OK</option>
+      </select>
+      
+      <select id="nat-global" style="width:320px;"></select>
+
+      <button class="btn btn-sm btn-primary" onclick="applyNatToAll()" style="height: 38px; padding: 0 16px;">Aplicar na seleção</button>
+    </div>
+  </div>
+  <div class="table-wrap" style="max-height:420px; margin-top: 1.5rem;"><table><thead><tr><th style="width:32px;"><input type="checkbox" id="sel-all" onchange="selAll(this)"></th><th>Credor</th><th>CPF/CNPJ</th><th class="td-num">Vl. Bruto</th><th class="td-num">IRRF</th><th>Dt. Pag</th><th>Natureza do rendimento (Catálogo RFB Completo)<span class="req">*</span></th><th>Status</th></tr></thead><tbody id="review-tbody"></tbody></table></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;"><div id="review-summary" style="font-size:13px;color:var(--text-secondary);font-weight:600;"></div><button class="btn btn-primary" id="btn-gerar" onclick="gerarXML_Visual()" disabled>Gerar Lote →</button></div>
+</div>
+
+<!-- STEP 5 -->
+<div class="section" id="step5">
+  <div class="section-header"><div><div class="section-title">Lote de Arquivos Gerados</div><div class="section-sub">Assine com o Transmissor Java e envie à Receita. Faça o fechamento e a DCTFWeb diretamente no e-CAC.</div></div><button class="btn" onclick="goStep(4)">← Voltar</button></div>
+  <div class="alert alert-ok" id="xml-ok-alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><div id="xml-ok-msg"></div></div>
+  <div id="banner-producao" style="display:none;" class="alert alert-warn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>⚠ AMBIENTE DE PRODUÇÃO — Envio oficial à Receita Federal.</div>
+  
+  <div class="grid-4" id="xml-metrics" style="margin-bottom:1.5rem;"></div>
+  
+  <div class="grid-2" style="align-items:start;">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between; margin-bottom: 12px;">
+        <span>Lista de Arquivos (Download)</span>
+        <button class="btn btn-sm btn-success" onclick="downloadTodosXML()">⬇ Baixar Todos</button>
+      </div>
+      <div id="lista-arquivos-xml" style="display:grid; gap:8px; margin-bottom: 1.5rem; max-height: 240px; overflow-y: auto; padding-right: 4px;"></div>
+      
+      <div class="card-title" style="justify-content:space-between;">
+        <span>Pré-visualização (Amostra do Último XML)</span>
+        <button class="btn btn-sm" onclick="copyXML()">Copiar</button>
+      </div>
+      <div class="xml-box"><pre id="xml-output"></pre></div>
+    </div>
+    
+    <div>
+      <div class="card">
+        <div class="card-title">Próximos passos</div>
+        <ol style="padding-left:1.5rem;font-size:13px;color:var(--text-secondary);line-height:2.2; font-weight: 500;">
+          <li>Baixe os arquivos XML gerados acima.</li>
+          <li>Transmita o lote utilizando o <b>Transmissor Java</b>.</li>
+          <li>Acesse o portal do <b>e-CAC</b> para consultar os recibos consolidados e realizar o fechamento oficial / DCTFWeb.</li>
+        </ol>
+      </div>
+      
+      <div class="card" style="margin-top:1.25rem; background: var(--amber-50); border-color: rgba(241, 90, 34, 0.3);">
+        <div class="card-title" style="color: var(--brand-primary);">Auditoria e Compliance</div>
+        <p style="font-size:12px; color: var(--text-secondary); margin-bottom: 12px; font-weight: 500;">
+          Gere o relatório detalhando as justificativas de inclusão e exclusão de todos os pagamentos processados neste lote.
+        </p>
+        <button class="btn btn-primary" onclick="baixarRelatorioAuditoria()" style="width: 100%;">📊 Baixar Relatório (CSV)</button>
+      </div>
+      
+      <div class="card" style="margin-top:1.25rem;">
+        <div class="card-title">Totalizadores (R-9005)</div>
+        <div class="table-wrap" style="padding:0; box-shadow:none;"><table style="width:100%;font-size:12px;border-collapse:collapse;" id="totalizador-table"></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+window.onerror = function(message, source, lineno, colno, error) { console.warn("Recovered Error:", message); return true; };
+
+function toggleTheme() {
+  const currentTheme = document.documentElement.getAttribute("data-theme");
+  const newTheme = currentTheme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", newTheme);
+  const btn = document.getElementById("theme-btn");
+  btn.innerHTML = newTheme === "dark" ? "☀️ Modo Claro" : "🌙 Modo Escuro";
+  try { localStorage.setItem("reinf_theme", newTheme); } catch(e){}
+}
+
+const ELEMENTOS_EXCLUIR = ['319011','319012','319013','319016','319092','319096','319113','339046','339049','311'];
+const CNPJS_EXCLUIR = ['66666666666','29979036'];
+const CNPJS_CONFIRMAR = ['07040108','07047251','15139629','09444530','07354939','07965184','00000000'];
+const NOMES_CONFIRMAR = ['TRIBUNAL','JUDICI','PREVFOR','IPM ','INSS','COELCE','ENEL','CAGECE','EMBASA','SABESP','COPASA','COGERH','ELETROBRAS','CHESF','CORREIOS','BANCO DO BRASIL','CAIXA ECONOM','SINDIONIBUS','SIND '];
+
+let state = { step:1, ug:{tipoEvento:'4020'}, allRows:[], tabAtiva:'todos', xmlContent:'', arquivosGerados:[] };
+
+function mudarEvento() {
+  const el = document.querySelector('input[name="tipoEvento"]:checked');
+  if(el) {
+    state.ug.tipoEvento = el.value;
+    document.getElementById('header-title').innerText = `EFD-Reinf — Gerador R-${el.value}`;
+  }
+}
+
+const NATUREZAS_REINF = {
+  "Série 10000 - Rendimentos do Trabalho": [
+    { cod: "10001", desc: "Rendimento decorrente do trabalho com vínculo empregatício" },
+    { cod: "10002", desc: "Rendimento decorrente do trabalho sem vínculo empregatício" },
+    { cod: "10003", desc: "Rendimento decorrente do trabalho pago a trabalhador avulso" },
+    { cod: "10004", desc: "Remuneração de diretores, conselheiros fiscais e de administração" },
+    { cod: "10005", desc: "Remuneração de titular de empresa individual" },
+    { cod: "10006", desc: "Rendimentos pagos a ministros de confissão religiosa" },
+    { cod: "10007", desc: "Rendimentos relativos a prestação de serviços de Transporte Rodoviário" },
+    { cod: "10008", desc: "Honorários advocatícios de sucumbência (PF)" },
+    { cod: "10009", desc: "Participação nos lucros ou resultados - PLR" },
+    { cod: "10010", desc: "Bolsa de Médico Residente" },
+    { cod: "10011", desc: "Honorários advocatícios recebidos por procuradores" }
+  ],
+  "Série 11000/12000 - Aplicações Financeiras e Fundos": [
+    { cod: "11001", desc: "Juros e comissões de empréstimos (Mútuo e desconto de títulos)" },
+    { cod: "11002", desc: "Juros sobre o Capital Próprio - JCP" },
+    { cod: "11003", desc: "Rendimentos de partes beneficiárias ou de fundador" },
+    { cod: "11004", desc: "Rendimentos de debêntures" },
+    { cod: "11005", desc: "Rendimentos de Letras Financeiras / Títulos de Dívida" },
+    { cod: "11006", desc: "Rendimentos de fundos de investimento em Renda Fixa" },
+    { cod: "11007", desc: "Decisão da Justiça dos Estados/DF - IRRF Estados/Municípios" },
+    { cod: "11008", desc: "Decisão da Justiça do Trabalho - IRRF Estados/Municípios" },
+    { cod: "11009", desc: "Decisão da Justiça Federal - IRRF Estados/Municípios" },
+    { cod: "12001", desc: "Lucro e Dividendo (Isento ou Tributado)" },
+    { cod: "12002", desc: "Operações de swap" },
+    { cod: "12003", desc: "Operações de empréstimo de ativos" },
+    { cod: "12004", desc: "Rendimentos de fundos de investimento imobiliário (FII)" },
+    { cod: "12005", desc: "Rendimentos de fundos de investimento em ações (FIA)" },
+    { cod: "12006", desc: "Rendimentos de FIagro" },
+    { cod: "12007", desc: "Rendimentos de FI-Infra" },
+    { cod: "12044", desc: "Ganhos líquidos em operações de renda variável" },
+    { cod: "12051", desc: "Ganhos de capital na alienação de bens e direitos" },
+    { cod: "12053", desc: "Fundos de Investimento no Exterior (Offshore)" },
+    { cod: "12099", desc: "Demais rendimentos de Capital" }
+  ],
+  "Série 13000 - Aluguéis, Arrendamentos e Direitos": [
+    { cod: "13001", desc: "Rendimentos de Aforamento" },
+    { cod: "13002", desc: "Rendimentos de Locação ou Sublocação" },
+    { cod: "13003", desc: "Rendimentos de Arrendamento ou Subarrendamento" },
+    { cod: "13004", desc: "Importâncias pagas por terceiros por conta do locador" },
+    { cod: "13005", desc: "Importâncias pagas ao locador pelo contrato (luvas, prêmios)" },
+    { cod: "13006", desc: "Benfeitorias e melhoramentos realizados no bem locado" },
+    { cod: "13007", desc: "Juros decorrentes da alienação a prazo de bens" },
+    { cod: "13008", desc: "Rendimentos de Direito de Uso ou Passagem" },
+    { cod: "13009", desc: "Rendimentos de Direito de colher ou extrair recursos" },
+    { cod: "13010", desc: "Rendimentos de Direito Autoral" },
+    { cod: "13011", desc: "Rendimentos de Direito Autoral (não percebidos pelo criador)" }
+  ],
+  "Série 14000/15000 - Prêmios, Bolsas, Indenizações e Diversos": [
+    { cod: "14001", desc: "Prêmios de loterias em geral e bingos" },
+    { cod: "14002", desc: "Prêmios em concursos e sorteios em dinheiro" },
+    { cod: "14003", desc: "Prêmios em concursos e sorteios em bens e serviços" },
+    { cod: "14004", desc: "Títulos de capitalização" },
+    { cod: "14005", desc: "Prêmios de proprietários e criadores de cavalos" },
+    { cod: "15001", desc: "Serviços de limpeza, segurança e locação de mão de obra (CSLL/Cofins/PIS)" },
+    { cod: "15002", desc: "Comissões, corretagens, representação comercial (IR/CSLL/Cofins/PIS)" },
+    { cod: "15003", desc: "Propaganda e publicidade (IR/CSLL/Cofins/PIS)" },
+    { cod: "15004", desc: "Honorários, consultoria, assessoria (Demais Serviços Profissionais)" },
+    { cod: "15005", desc: "Multas e vantagens por rescisão de contrato" },
+    { cod: "15006", desc: "Indenizações por danos morais" },
+    { cod: "15007", desc: "Bolsas de estudo e de pesquisa (não isentas)" },
+    { cod: "15008", desc: "Doações, patrocínios e subvenções" },
+    { cod: "15009", desc: "Acréscimo patrimonial não justificado" }
+  ],
+  "Série 17000 - Retenções da Administração Pública (IN RFB 1.234)": [
+    { cod: "17001", desc: "Fornecimento de alimentação / Mercadorias em geral" },
+    { cod: "17002", desc: "Fornecimento de energia elétrica" },
+    { cod: "17003", desc: "Serviços prestados com emprego de materiais" },
+    { cod: "17004", desc: "Construção civil por empreitada" },
+    { cod: "17005", desc: "Serviços hospitalares, médicos e congêneres" },
+    { cod: "17006", desc: "Transporte de cargas" },
+    { cod: "17007", desc: "Serviços de auxílio diagnóstico e terapia" },
+    { cod: "17008", desc: "Aquisição de produtos farmacêuticos, higiene e limpeza" },
+    { cod: "17009", desc: "Aquisição de mercadorias e bens em geral" },
+    { cod: "17010", desc: "Passagens e prestação de serviços de transporte" },
+    { cod: "17011", desc: "Serviços de propaganda e publicidade" },
+    { cod: "17012", desc: "Serviços de seguros" },
+    { cod: "17013", desc: "Serviços de radiodifusão e TV" },
+    { cod: "17014", desc: "Prestação de serviços de cartões de crédito" },
+    { cod: "17015", desc: "Aquisição de passagens aéreas" },
+    { cod: "17016", desc: "Pagamentos a organismos internacionais" },
+    { cod: "17017", desc: "Pagamentos a associações e sindicatos" },
+    { cod: "17018", desc: "Pagamentos a cooperativas" },
+    { cod: "17019", desc: "Aquisição de combustíveis" },
+    { cod: "17020", desc: "Transporte de passageiros" },
+    { cod: "17021", desc: "Aquisição de veículos e autopeças" },
+    { cod: "17022", desc: "Aquisição de pneus e câmaras de ar" },
+    { cod: "17023", desc: "Aquisição de máquinas e equipamentos" },
+    { cod: "17024", desc: "Aquisição de papel e celulose" },
+    { cod: "17025", desc: "Aquisição de equipamentos de informática" },
+    { cod: "17026", desc: "Comissões, corretagens e representação comercial" },
+    { cod: "17027", desc: "Pagamentos a agências de viagens" },
+    { cod: "17028", desc: "Serviços de abastecimento de água" },
+    { cod: "17029", desc: "Serviços de telefonia e internet" },
+    { cod: "17030", desc: "Serviços de correios" },
+    { cod: "17031", desc: "Serviços de vigilância e segurança" },
+    { cod: "17032", desc: "Limpeza, conservação, manutenção e segurança" },
+    { cod: "17033", desc: "Locação de mão de obra" },
+    { cod: "17034", desc: "Factoring (Fomento Mercantil)" },
+    { cod: "17035", desc: "Administração, locação ou cessão de bens" },
+    { cod: "17036", desc: "Serviços de ensino e educação" },
+    { cod: "17037", desc: "Realização de eventos e congressos" },
+    { cod: "17038", desc: "Aquisição de obras de arte" },
+    { cod: "17039", desc: "Honorários advocatícios e sucumbência" },
+    { cod: "17040", desc: "Medicamentos e produtos de perfumaria (IN 1.234)" },
+    { cod: "17041", desc: "Serviços de associações profissionais ou cooperativas" },
+    { cod: "17042", desc: "Associações e cooperativas de médicos e odontólogos" },
+    { cod: "17043", desc: "Cooperativas agropecuárias e de pesca" },
+    { cod: "17044", desc: "Bens adquiridos de cooperativas de produção" },
+    { cod: "17045", desc: "Cooperativas de radiotáxi e serviços culturais" },
+    { cod: "17046", desc: "Agências de passagens aéreas (comissões)" },
+    { cod: "17047", desc: "Serviços de abastecimento de água e telefone" },
+    { cod: "17048", desc: "Taxas de administração de cartões de crédito" },
+    { cod: "17049", desc: "Planos privados de assistência à saúde" },
+    { cod: "17050", desc: "Serviços de propaganda e publicidade (IN 1.234)" },
+    { cod: "17051", desc: "Pagamentos a entidades imunes ou isentas (IN 1.234)" },
+    { cod: "17052", desc: "Pagamentos a optantes pelo Simples Nacional (IN 1.234)" },
+    { cod: "17053", desc: "Demais produtos ou serviços" },
+    { cod: "17099", desc: "Demais serviços (Retenção Órgãos Públicos)" }
+  ],
+  "Série 18000 - Decisões Judiciais (Geral) e RRA": [
+    { cod: "18001", desc: "Cumprimento de decisão da Justiça Federal (RPV/Precatórios)" },
+    { cod: "18002", desc: "Cumprimento de decisão da Justiça do Trabalho" },
+    { cod: "18003", desc: "Cumprimento de decisão da Justiça Estadual e do DF" },
+    { cod: "18004", desc: "Cumprimento de decisão judicial - Pessoa Jurídica" },
+    { cod: "18005", desc: "Rendimentos Recebidos Acumuladamente - RRA PF" },
+    { cod: "18006", desc: "Rendimentos decorrentes de decisão judicial - Demais" }
+  ],
+  "Série 19000/20000 - Aposentadorias, Pensões e Exterior": [
+    { cod: "19001", desc: "Aposentadorias e pensões pagas por RPPS" },
+    { cod: "19002", desc: "Aposentadorias e pensões pagas por RGPS (INSS)" },
+    { cod: "19003", desc: "Previdência complementar" },
+    { cod: "19004", desc: "Benefícios de previdência privada (FAPI/PGBL)" },
+    { cod: "19005", desc: "Resgate de previdência privada" },
+    { cod: "19009", desc: "Pensão alimentícia" },
+    { cod: "20001", desc: "Juros e Comissões (Exterior)" },
+    { cod: "20002", desc: "Dividendos e Lucros (Exterior)" },
+    { cod: "20003", desc: "Royalties (Exterior)" },
+    { cod: "20004", desc: "Serviços Técnicos e Assistência Administrativa (Exterior)" },
+    { cod: "20005", desc: "Aluguéis e Arrendamentos (Exterior)" },
+    { cod: "20006", desc: "Ganhos de Capital (Exterior)" },
+    { cod: "20007", desc: "Fretes e Transportes Internacionais" },
+    { cod: "20009", desc: "Demais Rendimentos e Ganhos de Capital (Exterior)" },
+    { cod: "20011", desc: "Criptoativos - Ganhos de Capital (Exterior)" }
+  ]
+};
+
+// -------------------------------------------------------------
+// FUNÇÕES UTILITÁRIAS
+// -------------------------------------------------------------
+function getVal(row, possibleKeys) {
+  for (let k of possibleKeys) {
+    let match = Object.keys(row).find(key => key.trim().toLowerCase() === k.toLowerCase());
+    if (match) return row[match];
+  }
+  return '';
+}
+
+function fmtCnpjRaiz(el){ let v=el.value.replace(/[^0-9A-Za-z]/g,'').slice(0,14).toUpperCase(); if(v.length<=8){ if(v.length>5) v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5); else if(v.length>2) v=v.slice(0,2)+'.'+v.slice(2); } else { v=v.slice(0,2)+'.'+v.slice(2,5)+'.'+v.slice(5,8)+'/'+v.slice(8,12)+(v.length>12?'-'+v.slice(12):''); } el.value=v; }
+function fmtComp(el){let v=el.value.replace(/\D/g,'').slice(0,6);if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);el.value=v;}
+function fmtCpf(el){let v=el.value.replace(/\D/g,'').slice(0,11);if(v.length>9)v=v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6,9)+'-'+v.slice(9);else if(v.length>6)v=v.slice(0,3)+'.'+v.slice(3,6)+'.'+v.slice(6);else if(v.length>3)v=v.slice(0,3)+'.'+v.slice(3);el.value=v;}
+function fmtBRL(n){return Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function cleanCNPJ(s) { return String(s || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
+function cleanCPF(s) { return String(s || '').replace(/\D/g, ''); }
+function fmtDec(n){if(isNaN(n) || n === null || n === '') return "0,00";return Number(n).toFixed(2).replace('.', ',');}
+function getPerApur(){const c=document.getElementById('competencia').value;if(!c||c.length<7)return'';const[mm,yyyy]=c.split('/');return`${yyyy}-${mm}`;}
+
+function fmtDoc(s) { 
+  let c = cleanCNPJ(s);
+  if(c.length === 11) return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+  return c.length === 14 ? c.replace(/^([0-9A-Z]{2})([0-9A-Z]{3})([0-9A-Z]{3})([0-9A-Z]{4})([0-9]{2})$/, '$1.$2.$3/$4-$5') : c; 
+}
+
+function validCNPJ(cnpj) {
+  cnpj = cleanCNPJ(cnpj);
+  if (cnpj.length !== 14) return false;
+  const calcDigit = (cnpjStr, weight) => {
+    let sum = 0;
+    for (let i = 0; i < weight.length; i++) {
+      let val = cnpjStr.charCodeAt(i) - 48;
+      sum += val * weight[i];
+    }
+    let rest = sum % 11;
+    return rest < 2 ? 0 : 11 - rest;
+  };
+  const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  if (parseInt(cnpj[12]) !== calcDigit(cnpj, w1)) return false;
+  if (parseInt(cnpj[13]) !== calcDigit(cnpj, w2)) return false;
+  return true;
+}
+
+function validCPF(cpf) {
+  cpf = cleanCPF(cpf);
+  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+  let soma = 0, resto;
+  for (let i = 1; i <= 9; i++) soma += parseInt(cpf.substring(i-1, i)) * (11 - i);
+  resto = (soma * 10) % 11;
+  if ((resto == 10) || (resto == 11)) resto = 0;
+  if (resto != parseInt(cpf.substring(9, 10))) return false;
+  soma = 0;
+  for (let i = 1; i <= 10; i++) soma += parseInt(cpf.substring(i-1, i)) * (12 - i);
+  resto = (soma * 10) % 11;
+  if ((resto == 10) || (resto == 11)) resto = 0;
+  if (resto != parseInt(cpf.substring(10, 11))) return false;
+  return true;
+}
+
+function parseBRL(s) {
+  if (typeof s === 'number') return s;
+  let str = String(s || '0').trim();
+  if (str.includes(',') && str.includes('.')) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else {
+      str = str.replace(/,/g, '');
+    }
+  } else if (str.includes(',')) {
+    str = str.replace(',', '.');
+  }
+  return parseFloat(str) || 0;
+}
+
+function fmtDate(s) {
+  if (!s) return '';
+  if (typeof s === 'number') {
+    const d = new Date(Math.round((s - 25569) * 86400 * 1000));
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  const p = String(s).trim().split('/');
+  if(p.length === 3) {
+    let y = p[2]; if(y.length === 2) y = '20' + y;
+    return `${y}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+  }
+  return String(s).slice(0, 10);
+}
+
+function buildNatOpts(selected=''){
+  let opts = '<option value="">Selecionar natureza de rendimento...</option>';
+  for (const [group, items] of Object.entries(NATUREZAS_REINF)) {
+    opts += `<optgroup label="${group}">`;
+    items.forEach(n => {
+      opts += `<option value="${n.cod}" ${selected===n.cod?'selected':''}>${n.cod} – ${n.desc}</option>`;
+    });
+    opts += `</optgroup>`;
+  }
+  return opts;
+}
+
+function sugerirNatureza(row){
+  const hist=String(getVal(row, ['Hist','Hist;'])).toUpperCase(); 
+  const cpfCnpj = state.ug.tipoEvento === '4010' ? cleanCPF(String(getVal(row, ['CPF/CNPJ']))) : cleanCNPJ(String(getVal(row, ['CPF/CNPJ'])));
+  const raiz8 = cpfCnpj.slice(0,8);
+  const is4010 = state.ug.tipoEvento === '4010';
+  const elemento = String(getVal(row, ['Elemento', 'Despesa'])).trim();
+  
+  function getCod(cod, conf, fonte) {
+    for (const items of Object.values(NATUREZAS_REINF)) {
+      const n = items.find(x => x.cod === cod);
+      if (n) return { cod, desc: n.desc, confianca: conf, fonte: fonte };
+    }
+    return null;
+  }
+  
+  if (is4010) {
+    if(/SORTEIO|NOTA FORTALEZA|PREMIO/.test(hist)) return getCod('14002','alta','Sorteio / Premiação');
+    if(/PROCESSO JUDICIAL|RPV|HONOR/.test(hist) || elemento === '319091' || elemento === '339091') return getCod('18001','alta','Decisão Judicial PF');
+    if(/MEDICO|RPA|AUTONOMO|PRESTADOR/.test(hist) || elemento === '339036') return getCod('10002','media','Trabalhador Autônomo');
+    if(/ALUGUEL|LOCACAO/.test(hist)) return getCod('13002','alta','Locação de Imóvel PF');
+    if(/BOLSA DE ESTUDO|RESIDENTE/.test(hist) || elemento === '339018') return getCod('15007','alta','Bolsas de Estudo');
+  } else {
+    if(/HONORÁRIO|HONORARIO|HONOR/.test(hist)) return getCod('17039', 'alta', 'Honorários Advocatícios');
+    if(/PROCESSO JUDICIAL|RPV|REQUISIÇÃO DE PEQUENO VALOR|DECISÃO JUDICIAL/.test(hist) || elemento === '339091' || elemento === '319091') return getCod('18004', 'alta', 'Decisão Judicial PJ');
+    
+    if(['07047251','00360305'].includes(raiz8) || /ENERGIA ELETRICA/.test(hist)) return getCod('17002','alta','Energia elétrica');
+    if(raiz8==='07040108' || /AGUA E ESGO/.test(hist)) return getCod('17028','alta','Abastecimento de água');
+    if(/TELEFON|INTERNET/.test(hist)) return getCod('17029','alta','Telecomunicações');
+    if(/LIMPEZA|HIGIENIZACAO/.test(hist)) return getCod('17032','alta','Limpeza e Conservação');
+    if(/LOCACAO DE MAO/.test(hist)) return getCod('17033','alta','Locação de mão de obra');
+    if(/MEDICAMENT|FARMACEUT|MATERIAL HOSPITALAR/.test(hist)) return getCod('17008','alta','Produtos farmacêuticos / hospitalares');
+    if(/MATERIAL|MERCADORIA/.test(hist)) return getCod('17009','media','Mercadorias em geral');
+  }
+  return getCod(is4010?'10002':'17099','baixa','Verificar manualmente');
+}
+
+function classificarLinha(row) {
+  const is4010 = state.ug.tipoEvento === '4010';
+  const cpfCnpj = is4010 ? cleanCPF(String(getVal(row, ['CPF/CNPJ']))) : cleanCNPJ(String(getVal(row, ['CPF/CNPJ']))); 
+  const raiz8 = cpfCnpj.slice(0,8);
+  const nome = String(getVal(row, ['Nome do Credor'])).trim().toUpperCase(); 
+  const elemento = String(getVal(row, ['Elemento', 'Despesa'])).trim(); 
+  const hist = String(getVal(row, ['Hist', 'Hist;'])).trim().toUpperCase();
+  const vlBruto = parseBRL(getVal(row, ['Vl Bruto'])); 
+  const irrf = parseBRL(getVal(row, ['IRRF'])); 
+  const dtPag = fmtDate(getVal(row, ['Dt Pag']));
+
+  if(vlBruto <= 0) return{cls:'erro',motivo:'Valor bruto zero'};
+  if(!dtPag) return{cls:'confirmar',motivo:'Data de pagamento ausente'};
+  if(/VALE TRANSPORTE|VTE|VALE-TRANSPORTE/.test(hist)||/VALE TRANSPORTE|VTE/.test(nome)) return{cls:'excluido',motivo:'Vale transporte (isento de Reinf)'};
+
+  if (is4010) {
+    if(cpfCnpj.length !== 11) return{cls:'erro',motivo:'Tamanho inválido (Não é um CPF)'};
+    if(!validCPF(cpfCnpj)) return{cls:'erro',motivo:'CPF com dígito verificador inválido'};
+    
+    const elNum = elemento.replace(/\D/g,'').slice(0,6);
+    if(elNum === '319011') return{cls:'confirmar',motivo:'Vencimentos/Folha (Verificar se é Reinf)'};
+    if(irrf <= 0) return{cls:'confirmar',motivo:'Sem retenção / Isento (Confirme se deve enviar)'};
+    
+    return{cls:'incluir',motivo:'Pessoa Física com retenção',avisos:[]};
+
+  } else {
+    if(cpfCnpj.length !== 14) return{cls:'erro',motivo:'Tamanho inválido (Não é um CNPJ)'};
+    if(!validCNPJ(cpfCnpj)) return{cls:'erro',motivo:'CNPJ com dígito verificador inválido'};
+    
+    if(CNPJS_EXCLUIR.some(c=>cpfCnpj.startsWith(cleanCNPJ(c)))) return{cls:'confirmar',motivo:'Atenção: CNPJ de Folha de Pagamento. Enviar?'};
+    const elNum = elemento.replace(/\D/g,'').slice(0,6);
+    if(ELEMENTOS_EXCLUIR.some(e=>elNum.startsWith(e))) return{cls:'confirmar',motivo:`Elemento ${elemento} suspeito. Enviar?`};
+    if(/FOLHA DE PAGAMENTO|EMPENHO GERADO AUTOMATICAMENTE.*PESSOAL/.test(hist)) return{cls:'confirmar',motivo:'Possível Folha no histórico. Enviar?'};
+    
+    if(CNPJS_CONFIRMAR.includes(raiz8) || NOMES_CONFIRMAR.some(n=>nome.includes(n))){
+      if(irrf<=0) return{cls:'confirmar',motivo:'Concessionária sem IRRF (Imune/Isenta?)'};
+      return{cls:'confirmar',motivo:`Concessionária com retenção (R$ ${fmtBRL(irrf)})`};
+    }
+
+    if(irrf <= 0) return{cls:'confirmar',motivo:'Sem retenção de IRRF (Imune/Isenta?)'};
+    
+    return{cls:'incluir',motivo:'Serviço PJ com IRRF',avisos:[]};
+  }
+}
+
+function saveDraft() {
+  if (state.allRows.length > 0) {
+    try {
+      localStorage.setItem('reinf_draft_rows', JSON.stringify(state.allRows));
+      const t = new Date();
+      const timeStr = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+      const stamps = document.querySelectorAll('[id^="autosave-stamp"]');
+      stamps.forEach(s => s.innerHTML = `Sessão salva automaticamente às ${timeStr}.`);
+    } catch(e) {}
+  }
+}
+
+function restoreDraft() {
+  try {
+    const draft = localStorage.getItem('reinf_draft_rows');
+    if (draft) {
+      state.allRows = JSON.parse(draft);
+      document.getElementById('draft-alert').style.display = 'none';
+      document.getElementById('nat-global').innerHTML = buildNatOpts();
+      buildPreviewMetrics(); 
+      document.getElementById('preview-area').style.display='block';
+      goStep(3);
+    }
+  } catch(e) {}
+}
+
+function clearDraft() {
+  try { localStorage.removeItem('reinf_draft_rows'); } catch(e){}
+  document.getElementById('draft-alert').style.display = 'none';
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const draft = localStorage.getItem('reinf_draft_rows');
+    if (draft && draft.length > 50) {
+      document.getElementById('draft-alert').style.display = 'flex';
+    }
+
+    const savedTheme = localStorage.getItem("reinf_theme");
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.getElementById("theme-btn").innerHTML = "☀️ Modo Claro";
+    }
+
+    const saved = sessionStorage.getItem('reinf_ug');
+    if(saved){
+      state.ug = JSON.parse(saved);
+      if(!state.ug.tipoEvento) state.ug.tipoEvento = '4020';
+      const radio = document.querySelector(`input[name="tipoEvento"][value="${state.ug.tipoEvento}"]`);
+      if(radio) radio.checked = true;
+      mudarEvento();
+      
+      if(state.ug.cnpjCompleto){
+        document.getElementById('cnpjRaiz').value = state.ug.cnpjCompleto.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+      }
+      if(state.ug.competencia && document.getElementById('competencia')) document.getElementById('competencia').value = state.ug.competencia;
+      if(state.ug.razaoSocial && document.getElementById('razaoSocial')) document.getElementById('razaoSocial').value = state.ug.razaoSocial;
+      if(state.ug.naturezaJuridica && document.getElementById('naturezaJuridica')) document.getElementById('naturezaJuridica').value = state.ug.naturezaJuridica;
+      if(state.ug.classifTrib && document.getElementById('classifTrib')) document.getElementById('classifTrib').value = state.ug.classifTrib;
+      if(state.ug.indPertIRRF && document.getElementById('indPertIRRF')) document.getElementById('indPertIRRF').value = state.ug.indPertIRRF;
+      if(state.ug.nomeContato && document.getElementById('nomeContato')) document.getElementById('nomeContato').value = state.ug.nomeContato;
+      if(state.ug.cpfContato && document.getElementById('cpfContato')) document.getElementById('cpfContato').value = state.ug.cpfContato.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');
+      if(state.ug.telefoneContato && document.getElementById('telefoneContato')) document.getElementById('telefoneContato').value = state.ug.telefoneContato;
+      if(state.ug.emailContato && document.getElementById('emailContato')) document.getElementById('emailContato').value = state.ug.emailContato;
+      if(state.ug.ambiente && document.getElementById('ambiente')) document.getElementById('ambiente').value = state.ug.ambiente;
+    }
+  } catch(e) {}
+});
+
+function goStep(n){
+  if(n===3&&state.allRows.length===0){alert('Importe o arquivo primeiro.');return;}
+  if(n===4){filterReview();}
+  state.step=n;
+  document.querySelectorAll('.section').forEach((s,i)=>s.classList.toggle('active',i===n-1));
+  document.querySelectorAll('.step').forEach((s,i)=>{
+    s.classList.remove('active','done');
+    if(i<n-1)s.classList.add('done'); else if(i===n-1)s.classList.add('active');
+  });
+  if(n===3)renderTriagem();
+}
+
+function validateStep1(){
+  const req=['cnpjRaiz','competencia','razaoSocial','naturezaJuridica','nomeContato','cpfContato']; let ok=true;
+  req.forEach(id=>{const el=document.getElementById(id);if(!el.value.trim()){el.classList.add('error');ok=false;}else el.classList.remove('error');});
+  
+  const cnpjInp = cleanCNPJ(document.getElementById('cnpjRaiz').value);
+  if(cnpjInp.length !== 14 || !validCNPJ(cnpjInp)) {
+      alert('Por favor, informe o CNPJ completo de 14 dígitos (válido) da Unidade Gestora.');
+      document.getElementById('cnpjRaiz').classList.add('error');
+      ok=false;
+  }
+  
+  if(!ok) return;
+
+  state.ug={
+    tipoEvento:document.querySelector('input[name="tipoEvento"]:checked').value,
+    cnpjRaiz:cnpjInp.slice(0,8),
+    cnpjCompleto:cnpjInp,
+    competencia:document.getElementById('competencia').value,
+    razaoSocial:document.getElementById('razaoSocial').value,
+    naturezaJuridica:document.getElementById('naturezaJuridica').value,
+    classifTrib:document.getElementById('classifTrib').value,
+    indPertIRRF:document.getElementById('indPertIRRF').value,
+    nomeContato:document.getElementById('nomeContato').value,
+    cpfContato:document.getElementById('cpfContato').value.replace(/\D/g,''),
+    telefoneContato:document.getElementById('telefoneContato').value.replace(/\D/g,''),
+    emailContato:document.getElementById('emailContato').value,
+    ambiente:document.getElementById('ambiente').value,
+    versaoLeiaute:'2.01.02',
+  };
+  try{ sessionStorage.setItem('reinf_ug', JSON.stringify(state.ug)); }catch(e){}
+  goStep(2);
+}
+
+function dragOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('drag');}
+function dragLeave(){document.getElementById('dropzone').classList.remove('drag');}
+function dropFile(e){e.preventDefault();dragLeave();if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);}
+function loadFile(e){if(e.target.files[0])processFile(e.target.files[0]);}
+
+function processFile(file){
+  document.getElementById('draft-alert').style.display = 'none'; 
+  const zone = document.getElementById('dropzone');
+  zone.innerHTML = `<p style="color:var(--brand-dark-light);font-weight:600;">⏳ Lendo arquivo: <strong>${file.name}</strong>...</p>`;
+  
+  const isExcel = file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls');
+
+  if(isExcel) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, {type: 'array'});
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, {defval: "", raw: true}); 
+
+        if(!jsonData || jsonData.length === 0){ zone.innerHTML = `<p style="color:var(--red-600);font-weight:700;">❌ Nenhuma linha encontrada na planilha.</p>`; return; }
+        zone.innerHTML = `<p style="color:var(--green-600);font-weight:700;">✅ Arquivo Excel lido: <strong>${jsonData.length}</strong> linhas</p>`;
+        parseRows(jsonData);
+      } catch(err) {
+        zone.innerHTML = `<p style="color:var(--red-600);font-weight:700;">❌ Erro ao ler Excel: ${err.message}</p>`;
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const text = e.target.result;
+        if(!text){ zone.innerHTML = `<p style="color:var(--red-600);font-weight:700;">❌ Arquivo vazio.</p>`; return; }
+        const delim = text.split('\n')[0].includes(';') ? ';' : ',';
+        Papa.parse(text, { delimiter: delim, header: true, skipEmptyLines: true,
+          complete: r => {
+            if(!r.data || r.data.length === 0){ zone.innerHTML = `<p style="color:var(--red-600);font-weight:700;">❌ Nenhuma linha encontrada no CSV.</p>`; return; }
+            zone.innerHTML = `<p style="color:var(--green-600);font-weight:700;">✅ Arquivo CSV lido: <strong>${r.data.length}</strong> linhas</p>`;
+            parseRows(r.data);
+          }
+        });
+      } catch(err){ zone.innerHTML = `<p style="color:var(--red-600);font-weight:700;">❌ Erro: ${err.message}</p>`; }
+    };
+    reader.readAsText(file, 'latin1');
+  }
+}
+
+function parseRows(data){
+  let wrongDates = 0;
+  const compStr = state.ug.competencia || ''; 
+  const [cMes, cAno] = compStr.split('/');
+
+  state.allRows=data.map((row,i)=>{
+    const doc = state.ug.tipoEvento==='4010' ? cleanCPF(String(getVal(row, ['CPF/CNPJ']))) : cleanCNPJ(String(getVal(row, ['CPF/CNPJ']))); 
+    const vlBruto = parseBRL(getVal(row, ['Vl Bruto'])); 
+    const irrf = parseBRL(getVal(row, ['IRRF']));
+    const ipm = parseBRL(String(getVal(row, ['IPM/PREVIDENCIA', 'INSS']))); 
+    const pensao = parseBRL(String(getVal(row, ['Pensão Aliment', 'Pensao'])));
+    const dtPag = fmtDate(getVal(row, ['Dt Pag'])); 
+    const hist = String(getVal(row, ['Hist', 'Hist;'])).trim();
+    const elemento = String(getVal(row, ['Elemento', 'Despesa'])).trim();
+    
+    let tempRow = {...row, 'Vl Bruto': vlBruto, 'IRRF': irrf, 'Dt Pag': dtPag, 'Elemento': elemento, 'Hist': hist};
+    let class_=classificarLinha(tempRow); 
+    let sugestao=class_.cls==='incluir'?sugerirNatureza(tempRow):null;
+
+    if (cMes && cAno && dtPag) {
+         const parts = dtPag.split('-');
+         if (parts.length === 3) {
+             if (parts[1] !== cMes || parts[0] !== cAno) wrongDates++;
+         }
+    }
+
+    const colKeys = Object.keys(row);
+    const colNat = colKeys.find(k => /natureza.*rendimento|c[oó]digo.*receita|c[oó]digo.*origem|^c[oó]digo$/i.test(k.trim()));
+    let natCsvVal = colNat ? String(row[colNat]).replace(/\D/g, '') : null;
+    
+    if(natCsvVal && natCsvVal.length >= 4) {
+         class_.cls = 'incluir'; 
+         sugestao = {cod: natCsvVal, confianca: 'alta', fonte: 'Lido do Arquivo'};
+    }
+
+    return{idx:i,doc:doc,nome:String(getVal(row, ['Nome do Credor'])).trim(),vlBruto,irrf,ipm,pensao,dtPag:dtPag,
+      hist:hist,elemento:elemento,cls:class_.cls,motivo:class_.motivo,avisos:class_.avisos||[],
+      natureza:sugestao?sugestao.cod:'',sugestao,selected:class_.cls==='incluir',raw:row};
+  });
+
+  if (wrongDates > 0) {
+      document.getElementById('comp-alert-msg').innerHTML = `<b>Atenção:</b> Encontramos <b>${wrongDates} pagamento(s)</b> com data fora da competência informada (<b>${compStr}</b>). Verifique se importou a planilha correta.`;
+      document.getElementById('comp-alert').style.display = 'flex';
+  } else {
+      document.getElementById('comp-alert').style.display = 'none';
+  }
+
+  document.getElementById('nat-global').innerHTML = buildNatOpts();
+  buildPreviewMetrics(); 
+  document.getElementById('preview-area').style.display='block';
+  saveDraft(); 
+}
+
+function buildPreviewMetrics(){
+  const inc=state.allRows.filter(r=>r.cls==='incluir').length; const conf=state.allRows.filter(r=>r.cls==='confirmar').length;
+  document.getElementById('preview-metrics').innerHTML=`
+    <div class="metric blue"><div class="metric-label">Total</div><div class="metric-value">${state.allRows.length}</div></div>
+    <div class="metric teal"><div class="metric-label">✅ Para R-${state.ug.tipoEvento}</div><div class="metric-value">${inc}</div></div>
+    <div class="metric amber"><div class="metric-label">⚠ Confirmar</div><div class="metric-value">${conf}</div></div>`;
+}
+
+function setTab(tab){ state.tabAtiva=tab; document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['todos','incluir','confirmar','excluido','erro'][i]===tab)); renderTriagem(); }
+
+function renderTriagem(){
+  const inc=state.allRows.filter(r=>r.cls==='incluir'); const conf=state.allRows.filter(r=>r.cls==='confirmar');
+  document.getElementById('triagem-resumo').innerHTML=`
+    <div class="metric teal"><div class="metric-label">✅ Incluir</div><div class="metric-value">${inc.length}</div><div class="metric-sub">R$ ${fmtBRL(inc.reduce((a,r)=>a+r.vlBruto,0))}</div></div>
+    <div class="metric amber"><div class="metric-label">⚠ Confirmar</div><div class="metric-value">${conf.length}</div></div>`;
+  const t=state.tabAtiva; const rows=t==='todos'?state.allRows:t==='incluir'?inc:t==='confirmar'?conf:t==='excluido'?state.allRows.filter(r=>r.cls==='excluido'):state.allRows.filter(r=>r.cls==='erro');
+  
+  document.getElementById('triagem-tbody').innerHTML=rows.map(r=>`
+    <tr class="${r.cls==='confirmar'?'row-confirmar':r.cls==='excluido'?'row-excluido':r.cls==='erro'?'row-erro':''}">
+      <td><span style="font-weight:bold;">${r.cls==='incluir'?'✅':r.cls==='confirmar'?'⚠':r.cls==='excluido'?'🚫':'❌'}</span></td>
+      <td><div style="font-weight:600;font-size:12px;">${r.nome}</div></td><td class="td-mono">${fmtDoc(r.doc)}</td>
+      <td class="td-mono">${r.elemento}</td>
+      <td class="td-num">R$ ${fmtBRL(r.vlBruto)}</td>
+      <td class="td-num">${r.ipm>0?'R$ '+fmtBRL(r.ipm):'—'}</td>
+      <td class="td-num">${r.pensao>0?'R$ '+fmtBRL(r.pensao):'—'}</td>
+      <td class="td-num">${r.irrf>0?'R$ '+fmtBRL(r.irrf):'—'}</td>
+      <td class="td-mono">${r.dtPag}</td><td><span title="${r.motivo}" style="font-weight:600;">${r.cls}</span></td>
+      <td>${r.cls==='confirmar'?`<button class="btn btn-sm btn-success" onclick="reclassificar(${r.idx},'incluir')">✅ Incluir</button> <button class="btn btn-sm" onclick="reclassificar(${r.idx},'excluido')">🚫 Excluir</button>`
+        :r.cls==='excluido'||r.cls==='incluir'?`<button class="btn btn-sm" onclick="reclassificar(${r.idx},${r.cls==='excluido'?`'incluir'`:`'excluido'`})">↩ Trocar</button>`:''}</td>
+    </tr>`).join('');
+  saveDraft();
+}
+
+function reclassificar(idx,novaCls){ state.allRows[idx].cls=novaCls; state.allRows[idx].selected=novaCls==='incluir'; renderTriagem(); }
+
+function getFiltrados() {
+  const txt=(document.getElementById('filter-credor').value||'').toLowerCase();
+  const status=(document.getElementById('filter-status') ? document.getElementById('filter-status').value : ''); 
+  let filtrados = state.allRows.filter(r=>r.cls==='incluir');
+  if(txt) filtrados = filtrados.filter(r=>r.nome.toLowerCase().includes(txt)||r.doc.includes(txt));
+  if(status === 'pendente') filtrados = filtrados.filter(r=>!r.natureza);
+  if(status === 'ok') filtrados = filtrados.filter(r=>r.natureza);
+  return filtrados;
+}
+
+function filterReview(){
+  const filtrados = getFiltrados();
+  document.getElementById('review-tbody').innerHTML=filtrados.map(r=>`
+    <tr>
+      <td><input type="checkbox" class="row-chk" ${r.selected?'checked':''} onchange="toggleRow(${r.idx},this.checked)" style="width:16px;height:16px;cursor:pointer;"></td>
+      <td><div style="font-weight:600;font-size:12px;">${r.nome}</div><div style="font-size:10px;color:var(--text-muted);">${r.elemento} · ${r.hist.slice(0,50)}</div></td>
+      <td class="td-mono">${fmtDoc(r.doc)}</td><td class="td-num">R$ ${fmtBRL(r.vlBruto)}</td><td class="td-num">${r.irrf>0?'R$ '+fmtBRL(r.irrf):'—'}</td>
+      <td class="td-mono">${r.dtPag}</td>
+      <td><select class="nat-sel" style="width:100%;min-width:320px;" onchange="setNatureza(${r.idx},this.value)">${buildNatOpts(r.natureza)}</select></td>
+      <td>${r.natureza?'<span class="badge badge-ok">OK</span>':'<span class="badge badge-err">Falta Nat.</span>'}</td>
+    </tr>`).join('');
+    
+  const master = document.getElementById('sel-all');
+  if(master) master.checked = filtrados.length > 0 && filtrados.every(r => r.selected);
+  
+  updateReviewSummary();
+  saveDraft();
+}
+
+function toggleRow(idx,checked){
+  state.allRows[idx].selected=checked;
+  const filtrados = getFiltrados();
+  const master = document.getElementById('sel-all');
+  if(master) master.checked = filtrados.length > 0 && filtrados.every(r => r.selected);
+  updateReviewSummary();
+  saveDraft();
+}
+
+function setNatureza(idx,val){
+  state.allRows[idx].natureza = val;
+  filterReview();
+}
+
+function selAll(el){
+  getFiltrados().forEach(r=>r.selected=el.checked);
+  filterReview();
+}
+
+function applyNatToAll(){ 
+  const val=document.getElementById('nat-global').value; 
+  if(!val) { alert('Selecione uma natureza global na lista ao lado antes de aplicar.'); return; }
+  
+  const filtrados = getFiltrados();
+  let afetados = 0;
+  filtrados.forEach(r => { 
+    if(r.selected) { r.natureza=val; afetados++; } 
+  });
+  if(afetados === 0) alert('Nenhum credor selecionado (caixinha marcada) na lista atual.');
+  
+  document.getElementById('nat-global').value = '';
+  filterReview(); 
+}
+
+function updateReviewSummary(){
+  const valid=state.allRows.filter(r=>r.selected&&r.cls==='incluir');
+  const semNat=valid.filter(r=>!r.natureza).length;
+  document.getElementById('review-summary').innerHTML=`<strong>${valid.length}</strong> credores selecionados globalmente`;
+  document.getElementById('btn-gerar').disabled=valid.length===0||semNat>0;
+}
+
+function baixarRelatorioAuditoria() {
+  const is4010 = state.ug.tipoEvento === '4010';
+  let csv = "Nome do Credor;CPF/CNPJ;Elemento;Vl Bruto;INSS_IPM;Pensao_Alimenticia;IRRF;Dt Pag;Status Final;Natureza de Rendimento;Justificativa do Sistema\n";
+  
+  state.allRows.forEach(r => {
+    let nat = r.natureza ? r.natureza : "N/A";
+    let statusFinal = (r.selected && r.cls === 'incluir') ? 'Enviado no Lote' : 'Não Enviado';
+    let docFmt = is4010 ? cleanCPF(r.doc) : cleanCNPJ(r.doc);
+    let histLimpo = String(r.hist).replace(/(\r\n|\n|\r)/gm, " ");
+    
+    csv += `"${r.nome}";"${docFmt}";"${r.elemento}";"${fmtDec(r.vlBruto)}";"${fmtDec(r.ipm)}";"${fmtDec(r.pensao)}";"${fmtDec(r.irrf)}";"${r.dtPag}";"${statusFinal}";"${nat}";"${r.motivo}"\n`;
+  });
+  
+  const blob = new Blob(["\uFEFF"+csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `Relatorio_Auditoria_R${state.ug.tipoEvento}_${state.ug.competencia.replace('/','_')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function gerarXML_Visual() {
+  const btn = document.getElementById('btn-gerar');
+  const txtOriginal = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;margin-right:6px;"><circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="10"/></svg> Gerando Lote...`;
+  setTimeout(() => { try { gerarXML(); } finally { btn.innerHTML = txtOriginal; btn.disabled = false; } }, 400);
+}
+
+function gerarXML(){
+  const ug=state.ug;
+  if(!ug||!ug.cnpjCompleto){ alert('Configure os dados da Unidade Gestora no Passo 1.'); goStep(1); return; }
+  const is4010 = ug.tipoEvento === '4010';
+
+  const valid=state.allRows.filter(r=>r.selected&&r.cls==='incluir'&&r.natureza);
+  if(!valid.length)return;
+
+  const nrInsc=String(ug.cnpjRaiz).padEnd(8,'0');
+  const nrInscEstab = String(ug.cnpjCompleto).padEnd(14,'0');
+  const perApur=getPerApur();
+  
+  let vlIrTotal=0, vlBrutoTotal=0, vlIpmTotal=0, vlPensaoTotal=0;
+  const benefs=new Map();
+  for(const p of valid){
+    vlIrTotal+=p.irrf; vlBrutoTotal+=p.vlBruto; vlIpmTotal+=p.ipm; vlPensaoTotal+=p.pensao;
+    const documento = is4010 ? cleanCPF(p.doc) : cleanCNPJ(p.doc);
+    if(!benefs.has(documento)) benefs.set(documento, new Map());
+    const pgtos=benefs.get(documento);
+    if(!pgtos.has(p.natureza)) pgtos.set(p.natureza,[]);
+    pgtos.get(p.natureza).push(p);
+  }
+
+  state.arquivosGerados = [];
+  let ultimoXmlGerado = '';
+
+  for (const [documento, pgtosByNat] of benefs) {
+    let ideBenefInner = '';
+    
+    for (const [natRend, pagamentos] of pgtosByNat) {
+      ideBenefInner += `<idePgto><natRend>${natRend}</natRend>`;
+      
+      const pgtosByDate = new Map();
+      for (const p of pagamentos) {
+        const dataFmt = p.dtPag;
+        if (!pgtosByDate.has(dataFmt)) pgtosByDate.set(dataFmt, { vlrBruto: 0, irrf: 0, ipm: 0, pensao: 0 });
+        const agrupado = pgtosByDate.get(dataFmt);
+        agrupado.vlrBruto += p.vlBruto;
+        agrupado.irrf += p.irrf;
+        agrupado.ipm += p.ipm || 0;
+        agrupado.pensao += p.pensao || 0;
+      }
+      
+      for (const [dataFG, valores] of pgtosByDate) {
+        if (is4010) {
+          // ESTRUTURA OFICIAL R-4010 (PF) - Leiaute 2.1.2
+          let deducoes = '';
+          if (valores.ipm > 0) deducoes += `<deducoes><indTpDeducao>1</indTpDeducao><vlrDeducao>${fmtDec(valores.ipm)}</vlrDeducao></deducoes>`;
+          if (valores.pensao > 0) deducoes += `<deducoes><indTpDeducao>3</indTpDeducao><vlrDeducao>${fmtDec(valores.pensao)}</vlrDeducao></deducoes>`;
+
+          const baseIr = (valores.ipm > 0 || valores.pensao > 0)
+            ? Math.max(0, valores.vlrBruto - valores.ipm - valores.pensao)
+            : valores.vlrBruto;
+
+          const tagTrib = `<vlrRendTrib>${fmtDec(baseIr)}</vlrRendTrib>`;
+          const tagIr = valores.irrf > 0 ? `<vlrIR>${fmtDec(valores.irrf)}</vlrIR>` : '';
+
+          ideBenefInner += `<infoPgto><dtFG>${dataFG}</dtFG><vlrRendBruto>${fmtDec(valores.vlrBruto)}</vlrRendBruto>${tagTrib}${tagIr}${deducoes}</infoPgto>`;
+        } else {
+          // ESTRUTURA OFICIAL R-4020 (PJ) - Leiaute 2.1.2
+          const ret = valores.irrf > 0
+            ? `<retencoes><vlrBaseIR>${fmtDec(valores.vlrBruto)}</vlrBaseIR><vlrIR>${fmtDec(valores.irrf)}</vlrIR></retencoes>`
+            : '';
+
+          ideBenefInner += `<infoPgto><dtFG>${dataFG}</dtFG><vlrBruto>${fmtDec(valores.vlrBruto)}</vlrBruto>${ret}</infoPgto>`;
+        }
+      }
+      ideBenefInner += `</idePgto>`;
+    }
+    
+    const agora = new Date();
+    const nrInsc14 = String(nrInsc).padEnd(14,'0');
+    const tsEvt = agora.getFullYear().toString()+String(agora.getMonth()+1).padStart(2,'0')+String(agora.getDate()).padStart(2,'0')+String(agora.getHours()).padStart(2,'0')+String(agora.getMinutes()).padStart(2,'0')+String(agora.getSeconds()).padStart(2,'0');
+    const rnd = Math.floor(Math.random() * 90000) + 10000;
+    const evId = `ID1${nrInsc14}${tsEvt}${rnd}`;
+
+    const evtName = is4010 ? 'evt4010PagtoBeneficiarioPF' : 'evt4020PagtoBeneficiarioPJ';
+    const evtRoot = is4010 ? 'evtRetPF' : 'evtRetPJ';
+    const tagBenef = is4010 ? 'cpfBenef' : 'cnpjBenef';
+
+    const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
+<Reinf xmlns="http://www.reinf.esocial.gov.br/schemas/${evtName}/v2_01_02">
+  <${evtRoot} id="${evId}">
+    <ideEvento>
+      <indRetif>1</indRetif>
+      <perApur>${perApur}</perApur>
+      <tpAmb>${ug.ambiente}</tpAmb>
+      <procEmi>1</procEmi>
+      <verProc>${ug.versaoLeiaute}</verProc>
+    </ideEvento>
+    <ideContri>
+      <tpInsc>1</tpInsc>
+      <nrInsc>${nrInsc}</nrInsc>
+    </ideContri>
+    <ideEstab>
+      <tpInscEstab>1</tpInscEstab>
+      <nrInscEstab>${nrInscEstab}</nrInscEstab>
+      <ideBenef>
+        <${tagBenef}>${documento}</${tagBenef}>
+        ${ideBenefInner}
+      </ideBenef>
+    </ideEstab>
+  </${evtRoot}>
+</Reinf>`;
+
+    ultimoXmlGerado = xmlContent;
+    const tipoArq = is4010 ? 'R4010' : 'R4020';
+    const nomeArquivo = `${tipoArq}_Credor_${documento}_${perApur.replace('-','_')}.xml`;
+    state.arquivosGerados.push({ nome: nomeArquivo, conteudo: xmlContent });
+  }
+
+  state.xmlContent = ultimoXmlGerado;
+  document.getElementById('xml-output').innerHTML = colorXML(ultimoXmlGerado);
+
+  document.getElementById('lista-arquivos-xml').innerHTML = state.arquivosGerados.map((arq, i) => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--bg-secondary); border-radius:var(--radius-md); border:1px solid var(--border);">
+      <div style="font-family:'Cascadia Code', monospace; font-size:12px; color:var(--text-primary); font-weight:700;">📄 ${arq.nome}</div>
+      <button class="btn btn-sm btn-success" onclick="downloadXMLIndice(${i})">⬇ Baixar</button>
+    </div>
+  `).join('');
+
+  document.getElementById('xml-metrics').innerHTML=`
+    <div class="metric blue"><div class="metric-label">Arquivos Gerados</div><div class="metric-value">${benefs.size}</div></div>
+    <div class="metric teal"><div class="metric-label">Vl. Bruto total</div><div class="metric-value">R$ ${fmtBRL(vlBrutoTotal)}</div></div>
+    <div class="metric amber"><div class="metric-label">IRRF retido</div><div class="metric-value">R$ ${fmtBRL(vlIrTotal)}</div></div>`;
+
+  document.getElementById('totalizador-table').innerHTML=`
+    <thead><tr><th style="padding:10px 14px;background:var(--bg-secondary);font-size:11px;border-bottom:1px solid var(--border);">Tributo</th><th style="padding:10px 14px;background:var(--bg-secondary);font-size:11px;text-align:right;border-bottom:1px solid var(--border);">Retenção / Dedução</th></tr></thead>
+    <tbody>
+      <tr><td style="padding:10px 14px;font-size:12px;border-bottom:1px solid var(--border);font-weight:600;">IRRF (${is4010?'PF':'PJ'})</td><td style="padding:10px 14px;font-size:13px;text-align:right;border-bottom:1px solid var(--border);font-weight:700;color:var(--brand-primary);">R$ ${fmtBRL(vlIrTotal)}</td></tr>
+      ${is4010 && vlIpmTotal > 0 ? `<tr><td style="padding:10px 14px;font-size:12px;border-bottom:1px solid var(--border);font-weight:600;color:var(--text-muted);">INSS/IPM Oficial (Dedução Base IR)</td><td style="padding:10px 14px;font-size:13px;text-align:right;border-bottom:1px solid var(--border);font-weight:700;color:var(--text-muted);">R$ ${fmtBRL(vlIpmTotal)}</td></tr>` : ''}
+      ${is4010 && vlPensaoTotal > 0 ? `<tr><td style="padding:10px 14px;font-size:12px;border-bottom:none;font-weight:600;color:var(--text-muted);">Pensão Alimentícia (Dedução Base IR)</td><td style="padding:10px 14px;font-size:13px;text-align:right;border-bottom:none;font-weight:700;color:var(--text-muted);">R$ ${fmtBRL(vlPensaoTotal)}</td></tr>` : ''}
+    </tbody>`;
+
+  document.getElementById('xml-ok-msg').innerHTML = `Foram gerados <b style="color:var(--green-800);">${benefs.size} arquivos ${ug.tipoEvento}</b>. Se o navegador bloqueou o download múltiplo, baixe os arquivos manualmente na lista abaixo.`;
+  document.getElementById('banner-producao').style.display = ug.ambiente === '1' ? 'flex' : 'none';
+  
+  goStep(5);
+  downloadTodosXML();
+  clearDraft(); 
+}
+
+function colorXML(xml){ 
+  return xml.replace(/&/g,'&amp;')
+            .replace(/</g,'&lt;')
+            .replace(/>/g,'&gt;')
+            .replace(/&lt;\/?[\w:]+/g, m => `<span class="xml-tag">${m}</span>`)
+            .replace(/\/?&gt;/g, m => `<span class="xml-tag">${m}</span>`); 
+}
+
+function copyXML(){ 
+  if(state.arquivosGerados.length > 0) {
+    navigator.clipboard.writeText(state.arquivosGerados[state.arquivosGerados.length-1].conteudo).then(()=>alert('XML copiado!')); 
+  }
+}
+
+function downloadTodosXML() {
+  let delay = 0;
+  state.arquivosGerados.forEach(arq => {
+    setTimeout(() => {
+      const blob = new Blob([arq.conteudo], { type: "text/xml" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = arq.nome; 
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, delay);
+    delay += 400; 
+  });
+}
+
+function downloadXMLIndice(i) {
+  const arq = state.arquivosGerados[i];
+  const blob = new Blob([arq.conteudo], { type: "text/xml" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = arq.nome;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+window.addEventListener('beforeunload', function (e) {
+  if (state.allRows && state.allRows.length > 0 && state.step > 2 && state.step < 5) {
+    saveDraft();
+  }
+});
+</script>
+</body>
+</html>
