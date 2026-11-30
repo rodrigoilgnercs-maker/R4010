@@ -242,7 +242,7 @@ var Papa={parse:function(text,cfg){try{var delim=cfg.delimiter||';';var lines=te
 <div class="header">
   <div class="header-logo"><svg viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-7 3l5 4-5-4-5-4 5-4zm0 10l-5-4h10l-5 4z"/></svg></div>
   <div><h1 id="header-title">EFD-Reinf — Gerador R-4020 e R-4010</h1><p>Prefeitura de Fortaleza · Administração pública municipal descentralizada</p></div>
-  <div class="header-badge">v11.9.5 Enterprise (Fix R-4010 / Cat. 14)</div>
+  <div class="header-badge">v11.9.6 Enterprise (R-4010 Isenção / Mais Médicos)</div>
   <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn">🌙 Modo Escuro</button>
 </div>
 
@@ -399,12 +399,17 @@ var Papa={parse:function(text,cfg){try{var delim=cfg.delimiter||';';var lines=te
         <option value="ok">✅ Natureza OK</option>
       </select>
       
-      <select id="nat-global" style="width:320px;"></select>
+      <select id="nat-global" style="width:300px;"></select>
 
-      <button class="btn btn-sm btn-primary" onclick="applyNatToAll()" style="height: 38px; padding: 0 16px;">Aplicar na seleção</button>
+      <button class="btn btn-sm btn-primary" onclick="applyNatToAll()" style="height: 38px; padding: 0 14px;">Aplicar Nat.</button>
+
+      <div id="box-isencao-global" style="display:none; gap:8px; align-items:center;">
+        <select id="isencao-global" style="width:270px;"></select>
+        <button class="btn btn-sm btn-success" onclick="applyIsencaoToAll()" style="height: 38px; padding: 0 14px;">Aplicar Isenção</button>
+      </div>
     </div>
   </div>
-  <div class="table-wrap" style="max-height:420px; margin-top: 1.5rem;"><table><thead><tr><th style="width:32px;"><input type="checkbox" id="sel-all" onchange="selAll(this)"></th><th>Credor</th><th>CPF/CNPJ</th><th class="td-num">Vl. Bruto</th><th class="td-num">IRRF</th><th>Dt. Pag</th><th>Natureza do rendimento (Catálogo RFB Completo)<span class="req">*</span></th><th>Status</th></tr></thead><tbody id="review-tbody"></tbody></table></div>
+  <div class="table-wrap" style="max-height:420px; margin-top: 1.5rem;"><table><thead><tr><th style="width:32px;"><input type="checkbox" id="sel-all" onchange="selAll(this)"></th><th>Credor</th><th>CPF/CNPJ</th><th class="td-num">Vl. Bruto</th><th class="td-num">IRRF</th><th>Dt. Pag</th><th>Natureza do rendimento (Catálogo RFB Completo)<span class="req">*</span></th><th id="th-isencao" style="display:none;">Tipo de Isenção (R-4010)</th><th>Status</th></tr></thead><tbody id="review-tbody"></tbody></table></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;"><div id="review-summary" style="font-size:13px;color:var(--text-secondary);font-weight:600;"></div><button class="btn btn-primary" id="btn-gerar" onclick="gerarXML_Visual()" disabled>Gerar Lote →</button></div>
 </div>
 
@@ -482,6 +487,11 @@ function mudarEvento() {
   if(el) {
     state.ug.tipoEvento = el.value;
     document.getElementById('header-title').innerText = `EFD-Reinf — Gerador R-${el.value}`;
+    const is4010 = el.value === '4010';
+    const boxIsenGlobal = document.getElementById('box-isencao-global');
+    const thIsen = document.getElementById('th-isencao');
+    if (boxIsenGlobal) boxIsenGlobal.style.display = is4010 ? 'flex' : 'none';
+    if (thIsen) thIsen.style.display = is4010 ? '' : 'none';
   }
 }
 
@@ -726,6 +736,30 @@ function fmtDate(s) {
   return String(s).slice(0, 10);
 }
 
+
+const TIPOS_ISENCAO_R4010 = [
+  { cod: "", desc: "Tributável (Sem isenção)" },
+  { cod: "1", desc: "1 – Parcela isenta 65 anos ou mais (aposentadoria/pensão)" },
+  { cod: "2", desc: "2 – Diárias e ajudas de custo (servidores/empregados)" },
+  { cod: "3", desc: "3 – Pensão, aposentadoria ou reforma por moléstia grave/acidente" },
+  { cod: "4", desc: "4 – Lucros e dividendos pagos a partir de 1996" },
+  { cod: "5", desc: "5 – Valores pagos a titular/sócio ME ou EPP (exceto pró-labore/aluguel)" },
+  { cod: "6", desc: "6 – Indenizações por rescisão de contrato de trabalho / PDV" },
+  { cod: "7", desc: "7 – Abono pecuniário de férias" },
+  { cod: "8", desc: "8 – Bolsa de estudo/pesquisa ou Ajuda de custo (Mais Médicos)" },
+  { cod: "9", desc: "9 – Juros de mora devidos pelo atraso no pagamento de remuneração" },
+  { cod: "10", desc: "10 – Auxílio-moradia" },
+  { cod: "11", desc: "11 – Bolsa de médico residente" },
+  { cod: "99", desc: "99 – Outros rendimentos isentos ou não tributáveis" }
+];
+
+function buildTpIsencaoOpts(selected = '') {
+  const selStr = String(selected || '').trim();
+  return TIPOS_ISENCAO_R4010.map(t =>
+    `<option value="${t.cod}" ${selStr === t.cod ? 'selected' : ''}>${t.desc}</option>`
+  ).join('');
+}
+
 function buildNatOpts(selected=''){
   let opts = '<option value="">Selecionar natureza de rendimento...</option>';
   for (const [group, items] of Object.entries(NATUREZAS_REINF)) {
@@ -754,6 +788,11 @@ function sugerirNatureza(row){
   }
   
   if (is4010) {
+    if(/MAIS M[EÉ]DICOS/.test(hist) || elemento === '339048') {
+      const res = getCod('10002','alta','Programa Mais Médicos (Ajuda de Custo)');
+      if (res) res.tpIsencao = '8';
+      return res;
+    }
     if(/SORTEIO|NOTA FORTALEZA|PREMIO/.test(hist)) return getCod('14002','alta','Sorteio / Premiação');
     if(/PROCESSO JUDICIAL|RPV|HONOR/.test(hist) || elemento === '319091' || elemento === '339091') return getCod('18001','alta','Decisão Judicial PF');
     if(/MEDICO|RPA|AUTONOMO|PRESTADOR/.test(hist) || elemento === '339036') return getCod('10002','media','Trabalhador Autônomo');
@@ -795,6 +834,10 @@ function classificarLinha(row) {
     
     const elNum = elemento.replace(/\D/g,'').slice(0,6);
     if(elNum === '319011') return{cls:'confirmar',motivo:'Vencimentos/Folha (Verificar se é Reinf)'};
+    const tpIsenRaw = String(getVal(row, ['tpIsencao', 'tpIsenção', 'Tipo Isencao', 'Tipo Isenção', 'Isencao', 'Isenção'])).replace(/\D/g, '');
+    if(tpIsenRaw || /MAIS M[EÉ]DICOS/.test(hist) || elNum === '339048') {
+      return{cls:'incluir',motivo:'Rendimento Isento PF (Ajuda de Custo / Mais Médicos)',avisos:[]};
+    }
     if(irrf <= 0) return{cls:'confirmar',motivo:'Sem retenção / Isento (Confirme se deve enviar)'};
     
     return{cls:'incluir',motivo:'Pessoa Física com retenção',avisos:[]};
@@ -838,6 +881,7 @@ function restoreDraft() {
       state.allRows = JSON.parse(draft);
       document.getElementById('draft-alert').style.display = 'none';
       document.getElementById('nat-global').innerHTML = buildNatOpts();
+      if(document.getElementById('isencao-global')) document.getElementById('isencao-global').innerHTML = buildTpIsencaoOpts('');
       buildPreviewMetrics(); 
       document.getElementById('preview-area').style.display='block';
       goStep(3);
@@ -1014,15 +1058,23 @@ function parseRows(data){
     const colKeys = Object.keys(row);
     const colNat = colKeys.find(k => /natureza.*rendimento|c[oó]digo.*receita|c[oó]digo.*origem|^c[oó]digo$/i.test(k.trim()));
     let natCsvVal = colNat ? String(row[colNat]).replace(/\D/g, '') : null;
+
+    const colIsen = colKeys.find(k => /^tpisencao$|^tpisen[cç][aã]o$|tipo.*isen[cç][aã]o|^isen[cç][aã]o$/i.test(k.trim()));
+    let isenCsvVal = colIsen ? String(row[colIsen]).replace(/\D/g, '') : '';
     
     if(natCsvVal && natCsvVal.length >= 4) {
          class_.cls = 'incluir'; 
-         sugestao = {cod: natCsvVal, confianca: 'alta', fonte: 'Lido do Arquivo'};
+         sugestao = {cod: natCsvVal, confianca: 'alta', fonte: 'Lido do Arquivo', tpIsencao: isenCsvVal};
+    }
+
+    const tpIsencaoFinal = isenCsvVal || (sugestao && sugestao.tpIsencao ? sugestao.tpIsencao : '');
+    if (tpIsencaoFinal && class_.cls !== 'erro' && class_.cls !== 'excluido') {
+         class_.cls = 'incluir';
     }
 
     return{idx:i,doc:doc,nome:String(getVal(row, ['Nome do Credor'])).trim(),vlBruto,irrf,ipm,pensao,dtPag:dtPag,
       hist:hist,elemento:elemento,cls:class_.cls,motivo:class_.motivo,avisos:class_.avisos||[],
-      natureza:sugestao?sugestao.cod:'',sugestao,selected:class_.cls==='incluir',raw:row};
+      natureza:sugestao?sugestao.cod:'',tpIsencao:tpIsencaoFinal,sugestao,selected:class_.cls==='incluir',raw:row};
   });
 
   if (wrongDates > 0) {
@@ -1033,6 +1085,9 @@ function parseRows(data){
   }
 
   document.getElementById('nat-global').innerHTML = buildNatOpts();
+      if(document.getElementById('isencao-global')) document.getElementById('isencao-global').innerHTML = buildTpIsencaoOpts('');
+  const isenGlobalEl = document.getElementById('isencao-global');
+  if (isenGlobalEl) isenGlobalEl.innerHTML = buildTpIsencaoOpts('');
   buildPreviewMetrics(); 
   document.getElementById('preview-area').style.display='block';
   saveDraft(); 
@@ -1084,6 +1139,12 @@ function getFiltrados() {
 }
 
 function filterReview(){
+  const is4010 = state.ug.tipoEvento === '4010';
+  const boxIsenGlobal = document.getElementById('box-isencao-global');
+  const thIsen = document.getElementById('th-isencao');
+  if (boxIsenGlobal) boxIsenGlobal.style.display = is4010 ? 'flex' : 'none';
+  if (thIsen) thIsen.style.display = is4010 ? '' : 'none';
+
   const filtrados = getFiltrados();
   document.getElementById('review-tbody').innerHTML=filtrados.map(r=>`
     <tr>
@@ -1091,8 +1152,9 @@ function filterReview(){
       <td><div style="font-weight:600;font-size:12px;">${r.nome}</div><div style="font-size:10px;color:var(--text-muted);">${r.elemento} · ${r.hist.slice(0,50)}</div></td>
       <td class="td-mono">${fmtDoc(r.doc)}</td><td class="td-num">R$ ${fmtBRL(r.vlBruto)}</td><td class="td-num">${r.irrf>0?'R$ '+fmtBRL(r.irrf):'—'}</td>
       <td class="td-mono">${r.dtPag}</td>
-      <td><select class="nat-sel" style="width:100%;min-width:320px;" onchange="setNatureza(${r.idx},this.value)">${buildNatOpts(r.natureza)}</select></td>
-      <td>${r.natureza?'<span class="badge badge-ok">OK</span>':'<span class="badge badge-err">Falta Nat.</span>'}</td>
+      <td><select class="nat-sel" style="width:100%;min-width:300px;" onchange="setNatureza(${r.idx},this.value)">${buildNatOpts(r.natureza)}</select></td>
+      ${is4010 ? `<td><select class="nat-sel" style="width:100%;min-width:250px;" onchange="setTpIsencao(${r.idx},this.value)">${buildTpIsencaoOpts(r.tpIsencao)}</select></td>` : ''}
+      <td>${r.natureza ? (r.tpIsencao ? `<span class="badge badge-ok">OK · Isento (${r.tpIsencao})</span>` : '<span class="badge badge-ok">OK</span>') : '<span class="badge badge-err">Falta Nat.</span>'}</td>
     </tr>`).join('');
     
   const master = document.getElementById('sel-all');
@@ -1113,6 +1175,22 @@ function toggleRow(idx,checked){
 
 function setNatureza(idx,val){
   state.allRows[idx].natureza = val;
+  filterReview();
+}
+
+function setTpIsencao(idx,val){
+  state.allRows[idx].tpIsencao = val;
+  filterReview();
+}
+
+function applyIsencaoToAll(){
+  const val = document.getElementById('isencao-global').value;
+  const filtrados = getFiltrados();
+  let afetados = 0;
+  filtrados.forEach(r => {
+    if(r.selected) { r.tpIsencao = val; afetados++; }
+  });
+  if(afetados === 0) alert('Nenhum credor selecionado (caixinha marcada) na lista atual.');
   filterReview();
 }
 
@@ -1145,15 +1223,16 @@ function updateReviewSummary(){
 
 function baixarRelatorioAuditoria() {
   const is4010 = state.ug.tipoEvento === '4010';
-  let csv = "Nome do Credor;CPF/CNPJ;Elemento;Vl Bruto;INSS_IPM;Pensao_Alimenticia;IRRF;Dt Pag;Status Final;Natureza de Rendimento;Justificativa do Sistema\n";
+  let csv = "Nome do Credor;CPF/CNPJ;Elemento;Vl Bruto;INSS_IPM;Pensao_Alimenticia;IRRF;Dt Pag;Status Final;Natureza de Rendimento;Tipo Isencao;Justificativa do Sistema\n";
   
   state.allRows.forEach(r => {
     let nat = r.natureza ? r.natureza : "N/A";
+    let isen = r.tpIsencao ? r.tpIsencao : "-";
     let statusFinal = (r.selected && r.cls === 'incluir') ? 'Enviado no Lote' : 'Não Enviado';
     let docFmt = is4010 ? cleanCPF(r.doc) : cleanCNPJ(r.doc);
     let histLimpo = String(r.hist).replace(/(\r\n|\n|\r)/gm, " ");
     
-    csv += `"${r.nome}";"${docFmt}";"${r.elemento}";"${fmtDec(r.vlBruto)}";"${fmtDec(r.ipm)}";"${fmtDec(r.pensao)}";"${fmtDec(r.irrf)}";"${r.dtPag}";"${statusFinal}";"${nat}";"${r.motivo}"\n`;
+    csv += `"${r.nome}";"${docFmt}";"${r.elemento}";"${fmtDec(r.vlBruto)}";"${fmtDec(r.ipm)}";"${fmtDec(r.pensao)}";"${fmtDec(r.irrf)}";"${r.dtPag}";"${statusFinal}";"${nat}";"${isen}";"${r.motivo}"\n`;
   });
   
   const blob = new Blob(["\uFEFF"+csv], { type: 'text/csv;charset=utf-8;' });
@@ -1209,12 +1288,16 @@ function gerarXML(){
       const pgtosByDate = new Map();
       for (const p of pagamentos) {
         const dataFmt = p.dtPag;
-        if (!pgtosByDate.has(dataFmt)) pgtosByDate.set(dataFmt, { vlrBruto: 0, irrf: 0, ipm: 0, pensao: 0 });
+        if (!pgtosByDate.has(dataFmt)) pgtosByDate.set(dataFmt, { vlrBruto: 0, irrf: 0, ipm: 0, pensao: 0, isencoes: new Map() });
         const agrupado = pgtosByDate.get(dataFmt);
         agrupado.vlrBruto += p.vlBruto;
         agrupado.irrf += p.irrf;
         agrupado.ipm += p.ipm || 0;
         agrupado.pensao += p.pensao || 0;
+        if (is4010 && p.tpIsencao) {
+          const prevIsen = agrupado.isencoes.get(p.tpIsencao) || 0;
+          agrupado.isencoes.set(p.tpIsencao, prevIsen + p.vlBruto);
+        }
       }
       
       for (const [dataFG, valores] of pgtosByDate) {
@@ -1224,14 +1307,25 @@ function gerarXML(){
           if (valores.ipm > 0) deducoes += `<deducoes><indTpDeducao>1</indTpDeducao><vlrDeducao>${fmtDec(valores.ipm)}</vlrDeducao></deducoes>`;
           if (valores.pensao > 0) deducoes += `<deducoes><indTpDeducao>3</indTpDeducao><vlrDeducao>${fmtDec(valores.pensao)}</vlrDeducao></deducoes>`;
 
-          const baseIr = (valores.ipm > 0 || valores.pensao > 0)
-            ? Math.max(0, valores.vlrBruto - valores.ipm - valores.pensao)
-            : valores.vlrBruto;
+          let totalIsento = 0;
+          let rendIsentoXml = '';
+          for (const [tpIsen, vlrIsen] of valores.isencoes) {
+            if (vlrIsen > 0) {
+              totalIsento += vlrIsen;
+              const descOutros = tpIsen === '99' ? `<descRendimento>Outros rendimentos isentos</descRendimento>` : '';
+              rendIsentoXml += `<rendIsento><tpIsencao>${tpIsen}</tpIsencao><vlrIsento>${fmtDec(vlrIsen)}</vlrIsento>${descOutros}</rendIsento>`;
+            }
+          }
 
-          const tagTrib = `<vlrRendTrib>${fmtDec(baseIr)}</vlrRendTrib>`;
+          const rendTributavel = Math.max(0, valores.vlrBruto - totalIsento);
+          const baseIr = (valores.ipm > 0 || valores.pensao > 0)
+            ? Math.max(0, rendTributavel - valores.ipm - valores.pensao)
+            : rendTributavel;
+
+          const tagTrib = baseIr > 0 ? `<vlrRendTrib>${fmtDec(baseIr)}</vlrRendTrib>` : '';
           const tagIr = valores.irrf > 0 ? `<vlrIR>${fmtDec(valores.irrf)}</vlrIR>` : '';
 
-          ideBenefInner += `<infoPgto><dtFG>${dataFG}</dtFG><vlrRendBruto>${fmtDec(valores.vlrBruto)}</vlrRendBruto>${tagTrib}${tagIr}${deducoes}</infoPgto>`;
+          ideBenefInner += `<infoPgto><dtFG>${dataFG}</dtFG><vlrRendBruto>${fmtDec(valores.vlrBruto)}</vlrRendBruto>${tagTrib}${tagIr}${deducoes}${rendIsentoXml}</infoPgto>`;
         } else {
           // ESTRUTURA OFICIAL R-4020 (PJ) - Leiaute 2.1.2
           const ret = valores.irrf > 0
